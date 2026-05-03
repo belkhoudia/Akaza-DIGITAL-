@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>AKAZA - تسجيل الدخول</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .alert-msg { padding: 10px; border-radius: 5px; margin-bottom: 15px; text-align: center; display: none; font-weight: bold; }
+        .alert-error { background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid #ef4444; }
+        .alert-success { background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid #10b981; }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="nav-logo"><img src="unnamed.png" alt="AKAZA"></div>
+        <ul class="nav-links">
+            <li><a href="index.html">الرئيسية</a></li>
+            <li><a href="packages.html">الباقات</a></li>
+            <li><a href="register.html">إنشاء حساب</a></li>
+            <li class="theme-toggle-icon" onclick="toggleTheme()"><i class="fas fa-sun" id="theme-icon"></i></li>
+        </ul>
+    </nav>
+
+    <div class="auth-section">
+        <div class="auth-container reveal active">
+            <h2 class="auth-title">تسجيل الدخول</h2>
+            <p style="color: var(--text-dim);">أهلاً بعودتك! سجل دخولك لمتابعة اشتراكاتك.</p>
+
+            <div id="alert-box" class="alert-msg"></div>
+
+            <form class="auth-form" id="loginForm">
+                <input type="email" id="login-email" class="auth-input" placeholder="البريد الإلكتروني" required>
+                <input type="password" id="login-password" class="auth-input" placeholder="كلمة المرور" required>
+                <button type="submit" class="auth-btn" id="login-btn">دخول</button>
+            </form>
+            
+            <div class="auth-links">
+                ليس لديك حساب؟ <a href="register.html">أنشئ حساباً جديداً</a>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { db, auth } from './firebase-config.js';
+        import { signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // إدارة الثيم (المظهر)
+        window.toggleTheme = function() {
+            const body = document.body;
+            const themeIcon = document.getElementById('theme-icon');
+            body.classList.toggle('light-theme');
+            if (body.classList.contains('light-theme')) {
+                themeIcon.classList.replace('fa-sun', 'fa-moon');
+                localStorage.setItem('akaza_theme', 'light');
+            } else {
+                themeIcon.classList.replace('fa-moon', 'fa-sun');
+                localStorage.setItem('akaza_theme', 'dark');
+            }
+        }
+
+        window.onload = function() {
+            const savedTheme = localStorage.getItem('akaza_theme');
+            if (savedTheme === 'light') { 
+                document.body.classList.add('light-theme'); 
+                document.getElementById('theme-icon').classList.replace('fa-sun', 'fa-moon'); 
+            }
+        };
+
+        // دالة إظهار التنبيهات
+        function showAlert(msg, type) {
+            const alertBox = document.getElementById('alert-box');
+            alertBox.style.display = 'block';
+            alertBox.innerHTML = msg; // استخدمنا innerHTML لتدعم أيقونات FontAwesome
+            if(type === 'error') {
+                alertBox.className = 'alert-msg alert-error';
+            } else {
+                alertBox.className = 'alert-msg alert-success';
+            }
+        }
+
+        // معالجة تسجيل الدخول عبر Firebase ونظام الحظر
+        const form = document.getElementById('loginForm');
+        const btn = document.getElementById('login-btn');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            btn.disabled = true;
+            btn.innerText = "جاري التحقق...";
+            document.getElementById('alert-box').style.display = 'none';
+            
+            const email = document.getElementById('login-email').value.trim();
+            const pass = document.getElementById('login-password').value;
+            
+            try {
+                // 1. تسجيل الدخول في نظام المصادقة
+                const userCred = await signInWithEmailAndPassword(auth, email, pass);
+                
+                // 2. فحص حالة المستخدم في قاعدة البيانات (هل هو محظور؟)
+                const userRef = doc(db, "users", userCred.user.uid);
+                const userDoc = await getDoc(userRef);
+
+                if (userDoc.exists() && userDoc.data().banned === true) {
+                    // المستخدم محظور! تسجيل خروجه فوراً وطرده
+                    await signOut(auth);
+                    btn.disabled = false;
+                    btn.innerText = "دخول";
+                    showAlert(`<i class="fas fa-user-slash"></i> تم حظر حسابك!<br>السبب: ${userDoc.data().banReason}`, 'error');
+                    return;
+                }
+
+                // 3. المستخدم غير محظور والدخول ناجح
+                showAlert('<i class="fas fa-check-circle"></i> تم تسجيل الدخول بنجاح!', 'success');
+                
+                // حفظ البيانات للتعرف عليه في باقي الصفحات
+                localStorage.setItem('akaza_logged_in', 'true');
+                if (userDoc.exists()) {
+                    localStorage.setItem('akaza_current_user', userDoc.data().username);
+                }
+
+                // تحويله لصفحة الباقات
+                setTimeout(() => {
+                    window.location.href = "packages.html";
+                }, 1500);
+
+            } catch (error) {
+                // خطأ في الإيميل أو الباسورد
+                btn.disabled = false;
+                btn.innerText = "دخول";
+                showAlert('<i class="fas fa-exclamation-triangle"></i> البريد الإلكتروني أو كلمة المرور غير صحيحة.', 'error');
+            }
+        });
+    </script>
+</body>
+</html>

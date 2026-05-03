@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>AKAZA - الباقات</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* ===== إعدادات خلفية الفيديو ===== */
+        body { background: transparent !important; } /* جعل خلفية الجسم شفافة ليظهر الفيديو */
+        
+        .video-bg-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -2;
+            overflow: hidden;
+            background: #020617;
+        }
+        .video-bg-container video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover; /* لضمان تغطية الفيديو للشاشة بالكامل دون تشويه */
+        }
+        .video-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(2, 6, 23, 0.75); /* طبقة داكنة شفافة لتبقى النصوص مقروءة */
+            z-index: -1;
+        }
+        /* ================================= */
+
+        .client-toast { position: fixed; top: -100px; left: 50%; transform: translateX(-50%); background: linear-gradient(45deg, #00f2fe, #4facfe); color: black; padding: 15px 30px; border-radius: 50px; font-weight: 900; font-size: 16px; box-shadow: 0 10px 30px rgba(0, 242, 254, 0.6); z-index: 100000; transition: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55); display: flex; align-items: center; gap: 10px; }
+        .client-toast.show { top: 40px; }
+        
+        .dynamic-card { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(10px); border-radius: 15px; padding: 25px; border: 1px solid #1e293b; border-top-width: 4px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); transition: 0.4s; display: flex; flex-direction: column; justify-content: space-between;}
+        .dynamic-card:hover { transform: translateY(-10px); box-shadow: 0 15px 40px rgba(0,0,0,0.8); }
+        .dyn-img-container { text-align: center; margin-bottom: 15px; }
+        .dyn-title { font-size: 2rem; font-weight: 900; margin-bottom: 5px; text-align: center; font-family: Impact, sans-serif; letter-spacing: 2px;}
+        .dyn-desc { color: var(--text-light); font-size: 13px; text-align: center; margin-bottom: 15px; min-height: 40px; line-height: 1.5;}
+        
+        .action-buttons-container { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+        .row-btns { display: flex; gap: 10px; width: 100%; }
+        .btn-add-cart { flex: 1; padding: 10px; background: #1e293b; color: white; border: 1px solid #334155; border-radius: 5px; cursor: pointer; font-family: 'Cairo'; font-weight: bold; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-add-cart:hover { background: #334155; }
+        .btn-buy-direct { flex: 1; padding: 10px; background: linear-gradient(45deg, #d4af37, #aa7c11); color: white; border: none; border-radius: 5px; cursor: pointer; font-family: 'Cairo'; font-weight: bold; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .btn-buy-direct:hover { filter: brightness(1.1); box-shadow: 0 0 10px rgba(212, 175, 55, 0.5); }
+        .btn-buy-wallet { flex: 1; padding: 10px; background: linear-gradient(45deg, #10b981, #059669); color: white; border: none; border-radius: 5px; cursor: pointer; font-family: 'Cairo'; font-weight: bold; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .btn-buy-wallet:hover { filter: brightness(1.1); box-shadow: 0 0 10px rgba(16, 185, 129, 0.5); }
+        .edahabia-mini-logo { height: 22px; width: auto; border-radius: 3px; box-shadow: 0 2px 5px rgba(0,0,0,0.3); }
+        .checkout-cart-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 12px; background: linear-gradient(45deg, #d4af37, #aa7c11); color: white; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; margin-bottom: 10px;}
+        .wallet-cart-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 12px; background: linear-gradient(45deg, #10b981, #059669); color: white; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div class="video-bg-container">
+        <video autoplay loop muted playsinline>
+            <source src="vvv.mp4" type="video/mp4">
+            متصفحك لا يدعم تشغيل الفيديو.
+        </video>
+    </div>
+    <div class="video-overlay"></div>
+
+    <div id="clientToast" class="client-toast"><i class="fas fa-bell fa-lg"></i> <span id="client-toast-msg"></span></div>
+
+    <nav>
+        <div class="nav-logo"><img src="unnamed.png" alt="AKAZA"></div>
+        <ul class="nav-links">
+            <li><a href="index.html">الرئيسية</a></li>
+            <li><a href="packages.html" class="active-link">الباقات</a></li>
+            <li><a href="reviews.html">الآراء</a></li>
+            <li><a href="contact.html">تواصل معنا</a></li>
+            <li id="guest-menu"><a href="login.html"><i class="fas fa-user"></i> تسجيل الدخول</a></li>
+            <li id="user-menu" style="display: none;"><a href="profile.html" style="color:var(--neon-cyan)"><i class="fas fa-user-circle"></i> حسابي</a></li>
+            <li id="logout-menu" style="display: none;"><a href="#" onclick="logoutUser()" style="color: var(--neon-red);"><i class="fas fa-sign-out-alt"></i> خروج</a></li>
+            <li class="theme-toggle-icon" onclick="toggleTheme()"><i class="fas fa-sun" id="theme-icon"></i></li>
+            <li class="cart-menu-icon" onclick="toggleCart()"><i class="fas fa-shopping-cart"></i><span class="cart-badge" id="cart-badge">0</span></li>
+        </ul>
+    </nav>
+
+    <div onclick="toggleClientInbox()" style="position:fixed; bottom:20px; left:20px; background:#00f2fe; width:60px; height:60px; border-radius:50%; display:flex; justify-content:center; align-items:center; cursor:pointer; z-index:9998; box-shadow: 0 0 20px rgba(0,242,254,0.5);">
+        <i class="fas fa-envelope" style="color:black; font-size:25px;"></i>
+        <span id="inbox-count" style="display:none; position:absolute; top:0; right:0; background:red; color:white; border-radius:50%; padding:3px 8px; font-size:12px; font-weight:bold;">0</span>
+    </div>
+
+    <div id="client-inbox" style="position:fixed; left:-400px; top:0; width:350px; height:100%; background:#0f172a; border-right:2px solid #00f2fe; transition:0.4s; z-index:9999; padding:20px; box-sizing: border-box; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+            <h3 style="color:#00f2fe">صندوق رسائل الدعم</h3>
+            <i class="fas fa-times" onclick="toggleClientInbox()" style="cursor:pointer; font-size:20px; color:white;"></i>
+        </div>
+        <div id="messages-list"></div>
+    </div>
+
+    <div class="cart-sidebar" id="cart-sidebar">
+        <i class="fas fa-times close-cart" onclick="toggleCart()"></i>
+        <h3 class="cart-title">عربة التسوق</h3>
+        <div class="cart-items" id="cart-items-container"></div>
+        <div class="cart-footer">
+            <div class="cart-total"><span>الإجمالي:</span><span id="cart-total-price">0 د.ج</span></div>
+            <button class="checkout-cart-btn" id="checkout-btn" onclick="finalizePurchase('edahabia')"><img src="images.jpg" alt="الذهبية" class="edahabia-mini-logo"> تأكيد السلة والدفع</button>
+            <button class="wallet-cart-btn" id="wallet-checkout-btn" onclick="finalizePurchase('wallet')"><i class="fas fa-wallet"></i> الدفع برصيد المحفظة</button>
+        </div>
+    </div>
+
+    <section id="packages">
+        <h2 class="section-title reveal active" style="position: relative; z-index: 1;">محتوى غير محدود ينتظرك</h2>
+        <div class="movie-slider reveal active" style="position: relative; z-index: 1;">
+            <div class="slider-track">
+                <div class="slide"><img src="تنزيل.jpg" alt="Movie"></div><div class="slide"><img src="images (2).jpg" alt="Movie"></div><div class="slide"><img src="Lost-Season1.jpg" alt="Movie"></div><div class="slide"><img src="images (3).jpg" alt="Movie"></div><div class="slide"><img src="images (1).jpg" alt="Movie"></div><div class="slide"><img src="images (4).jpg" alt="Movie"></div><div class="slide"><img src="images (6).jpg" alt="Movie"></div><div class="slide"><img src="images (5).jpg" alt="Movie"></div><div class="slide"><img src="images (7).jpg" alt="Movie"></div><div class="slide"><img src="images (18).jpg" alt="Movie"></div><div class="slide"><img src="images (8).jpg" alt="Movie"></div><div class="slide"><img src="images (16).jpg" alt="Movie"></div><div class="slide"><img src="images (9).jpg" alt="Movie"></div><div class="slide"><img src="images (17).jpg" alt="Movie"></div><div class="slide"><img src="images (10).jpg" alt="Movie"></div><div class="slide"><img src="MV5BOGQ3YWUzYjEtMTJiYy00ZjQ0LWI0YjktYjhiNGVhNGExYTM3XkEyXkFqcGc@._V1_.jpg" alt="Movie"></div><div class="slide"><img src="images (13).jpg" alt="Movie"></div><div class="slide"><img src="MV5BNjAxMmFjZjgtYjM1ZS00NzdmLTliZDktZmIyMzU5YTBlNDBmXkEyXkFqcGc@._V1_FMjpg_UX1000_.jpg" alt="Movie"></div><div class="slide"><img src="images (12).jpg" alt="Movie"></div><div class="slide"><img src="images (20).jpg" alt="Movie"></div><div class="slide"><img src="Stranger_Things_season_1.jpg" alt="Movie"></div><div class="slide"><img src="images (19).jpg" alt="Movie"></div><div class="slide"><img src="images (14).jpg" alt="Movie"></div><div class="slide"><img src="images (21).jpg" alt="Movie"></div>
+                <div class="slide"><img src="تنزيل.jpg" alt="Movie"></div><div class="slide"><img src="images (2).jpg" alt="Movie"></div><div class="slide"><img src="Lost-Season1.jpg" alt="Movie"></div><div class="slide"><img src="images (3).jpg" alt="Movie"></div><div class="slide"><img src="images (1).jpg" alt="Movie"></div><div class="slide"><img src="images (4).jpg" alt="Movie"></div><div class="slide"><img src="images (6).jpg" alt="Movie"></div><div class="slide"><img src="images (5).jpg" alt="Movie"></div><div class="slide"><img src="images (7).jpg" alt="Movie"></div><div class="slide"><img src="images (18).jpg" alt="Movie"></div><div class="slide"><img src="images (8).jpg" alt="Movie"></div><div class="slide"><img src="images (16).jpg" alt="Movie"></div><div class="slide"><img src="images (9).jpg" alt="Movie"></div><div class="slide"><img src="images (17).jpg" alt="Movie"></div><div class="slide"><img src="images (10).jpg" alt="Movie"></div><div class="slide"><img src="MV5BOGQ3YWUzYjEtMTJiYy00ZjQ0LWI0YjktYjhiNGVhNGExYTM3XkEyXkFqcGc@._V1_.jpg" alt="Movie"></div><div class="slide"><img src="images (13).jpg" alt="Movie"></div><div class="slide"><img src="MV5BNjAxMmFjZjgtYjM1ZS00NzdmLTliZDktZmIyMzU5YTBlNDBmXkEyXkFqcGc@._V1_FMjpg_UX1000_.jpg" alt="Movie"></div><div class="slide"><img src="images (12).jpg" alt="Movie"></div><div class="slide"><img src="images (20).jpg" alt="Movie"></div><div class="slide"><img src="Stranger_Things_season_1.jpg" alt="Movie"></div><div class="slide"><img src="images (19).jpg" alt="Movie"></div><div class="slide"><img src="images (14).jpg" alt="Movie"></div><div class="slide"><img src="images (21).jpg" alt="Movie"></div>
+            </div>
+        </div>
+
+        <div class="pricing-grid" id="dynamic-packages-grid" style="position: relative; z-index: 1;">
+            <p style="color:white; text-align:center; width:100%;"><i class="fas fa-spinner fa-spin"></i> جاري تحميل الباقات من المتجر...</p>
+        </div>
+    </section>
+
+    <footer style="position: relative; z-index: 1;"><p>جميع الحقوق محفوظة &copy; 2026 AKAZA DIGITAL</p></footer>
+
+    <script type="module">
+        import { db, auth } from './firebase-config.js';
+        import { collection, addDoc, query, where, onSnapshot, doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        let cart = JSON.parse(localStorage.getItem('akaza_cart')) || [];
+        let currentUserObj = null;
+
+        window.showClientToast = (msg) => { const toast = document.getElementById('clientToast'); document.getElementById('client-toast-msg').innerText = msg; toast.classList.add('show'); setTimeout(() => { toast.classList.remove('show'); }, 4000); };
+        window.toggleTheme = function() { document.body.classList.toggle('light-theme'); localStorage.setItem('akaza_theme', document.body.classList.contains('light-theme') ? 'light' : 'dark'); const themeIcon = document.getElementById('theme-icon'); if(themeIcon) themeIcon.className = document.body.classList.contains('light-theme') ? 'fas fa-moon' : 'fas fa-sun'; };
+        const savedTheme = localStorage.getItem('akaza_theme'); if (savedTheme === 'light') { document.body.classList.add('light-theme'); const themeIcon = document.getElementById('theme-icon'); if(themeIcon) themeIcon.className = 'fas fa-moon'; }
+
+        // دالة المترجم الذكي للوقت
+        function formatDuration(days) {
+            days = parseInt(days);
+            if(days === 1) return "يوم واحد";
+            if(days === 2) return "يومين";
+            if(days > 2 && days <= 10) return days + " أيام";
+            if(days === 30) return "شهر واحد";
+            if(days === 60) return "شهرين";
+            if(days > 30 && days % 30 === 0 && days < 360) return (days / 30) + " أشهر";
+            if(days === 360 || days === 365) return "سنة واحدة";
+            return days + " يوم";
+        }
+
+        window.togglePayment = (selectElement) => { 
+            const card = selectElement.closest('.dynamic-card');
+            if(card) {
+                const paymentBlock = card.querySelector('.payment-block');
+                if(paymentBlock) {
+                    paymentBlock.style.display = selectElement.value !== "" ? 'block' : 'none'; 
+                }
+            }
+        };
+        
+        window.toggleCart = () => { if(!currentUserObj) return alert("يرجى تسجيل الدخول أولاً."); document.getElementById('cart-sidebar').classList.toggle('open'); };
+
+        window.addToCartDyn = (name, btnElement) => { 
+            const card = btnElement.closest('.dynamic-card');
+            const selectElement = card.querySelector('.form-select');
+            if(!selectElement.value) return alert("يرجى اختيار مدة الاشتراك أولاً!");
+            
+            const price = parseInt(selectElement.value);
+            const duration = selectElement.options[selectElement.selectedIndex].getAttribute('data-duration');
+
+            cart.push({ id: Date.now(), service: name, plan: duration, price: price }); 
+            localStorage.setItem('akaza_cart', JSON.stringify(cart)); updateCartUI(); 
+            document.getElementById('cart-sidebar').classList.add('open'); 
+        };
+
+        window.buyNowDyn = async (name, type, btnElement) => {
+            if(!currentUserObj) return alert("يرجى تسجيل الدخول أولاً!");
+            const card = btnElement.closest('.dynamic-card');
+            const selectElement = card.querySelector('.form-select');
+            
+            if(!selectElement.value) return alert("يرجى اختيار مدة الاشتراك من القائمة أولاً!");
+            
+            const price = parseInt(selectElement.value);
+            const duration = selectElement.options[selectElement.selectedIndex].getAttribute('data-duration');
+
+            const originalHTML = btnElement.innerHTML; btnElement.disabled = true; btnElement.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الإرسال...';
+            try {
+                if(type === 'wallet') {
+                    const userRef = doc(db, "users", currentUserObj.uid); const userSnap = await getDoc(userRef); const currentBal = userSnap.exists() ? (userSnap.data().balance || 0) : 0;
+                    if(currentBal < price) { alert(`رصيدك غير كافٍ! رصيدك بالمحفظة: ${currentBal} د.ج`); btnElement.disabled = false; btnElement.innerHTML = originalHTML; return; }
+                    await updateDoc(userRef, { balance: currentBal - price });
+                }
+                await addDoc(collection(db, "orders"), { userEmail: currentUserObj.email, userName: localStorage.getItem('akaza_current_user') || "عميل", serviceName: name + " (" + duration + ")", totalPrice: price, status: "قيد الانتظار", orderDate: Date.now(), paymentType: type });
+                showClientToast("تم إرسال طلبك المباشر بنجاح! راقب ملفك الشخصي 📩"); setTimeout(() => { location.reload(); }, 4000);
+            } catch(e) { alert("حدث خطأ."); btnElement.disabled = false; btnElement.innerHTML = originalHTML; }
+        };
+
+        window.removeFromCart = (itemId) => { cart = cart.filter(item => item.id !== itemId); localStorage.setItem('akaza_cart', JSON.stringify(cart)); updateCartUI(); };
+        function updateCartUI() { document.getElementById('cart-badge').innerText = cart.length; const container = document.getElementById('cart-items-container'); container.innerHTML = ''; let total = 0; if(cart.length === 0) { container.innerHTML = '<p style="text-align:center; color:gray; margin-top:50px;">العربة فارغة</p>'; } else { cart.forEach(item => { total += item.price; container.innerHTML += `<div class="cart-item"><div class="cart-item-info"><h4>${item.service}</h4><p>${item.plan}</p></div><i class="fas fa-trash remove-item" onclick="removeFromCart(${item.id})"></i></div>`; }); } document.getElementById('cart-total-price').innerText = total + ' د.ج'; }
+
+        window.finalizePurchase = async (type) => {
+            if(!currentUserObj) return alert("يرجى تسجيل الدخول أولاً!");
+            if(cart.length === 0) return alert("سلتك فارغة!");
+            let totalCartPrice = cart.reduce((sum, item) => sum + item.price, 0);
+            const btn = type === 'wallet' ? document.getElementById('wallet-checkout-btn') : document.getElementById('checkout-btn'); const originalHTML = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الإرسال...';
+            try {
+                if(type === 'wallet') {
+                    const userRef = doc(db, "users", currentUserObj.uid); const userSnap = await getDoc(userRef); const currentBal = userSnap.exists() ? (userSnap.data().balance || 0) : 0;
+                    if(currentBal < totalCartPrice) { alert(`رصيدك غير كافٍ! رصيدك بالمحفظة: ${currentBal} د.ج`); btn.disabled = false; btn.innerHTML = originalHTML; return; }
+                    await updateDoc(userRef, { balance: currentBal - totalCartPrice });
+                }
+                for(const item of cart) { await addDoc(collection(db, "orders"), { userEmail: currentUserObj.email, userName: localStorage.getItem('akaza_current_user') || "عميل", serviceName: item.service + " (" + item.plan + ")", totalPrice: item.price, status: "قيد الانتظار", orderDate: Date.now(), paymentType: type }); }
+                document.getElementById('cart-sidebar').classList.remove('open'); showClientToast("تم إرسال طلبات السلة بنجاح! راقب ملفك الشخصي 📩"); localStorage.removeItem('akaza_cart'); setTimeout(() => { location.reload(); }, 4000);
+            } catch(e) { alert("حدث خطأ."); btn.disabled = false; btn.innerHTML = originalHTML; }
+        };
+
+        window.toggleClientInbox = () => { 
+            const p = document.getElementById('client-inbox'); if(p) p.style.left = p.style.left === '0px' ? '-400px' : '0px'; 
+            const badge = document.getElementById('inbox-count'); if(badge) badge.style.display = 'none';
+            if(typeof window.totalTickets !== 'undefined') localStorage.setItem('akaza_read_tickets', window.totalTickets);
+        };
+        window.logoutUser = async () => { await signOut(auth); localStorage.removeItem('akaza_logged_in'); localStorage.removeItem('akaza_current_user'); window.location.href = "login.html"; };
+
+        function loadDynamicPackages(isLogged) {
+            onSnapshot(collection(db, "packages"), (snap) => {
+                const grid = document.getElementById('dynamic-packages-grid');
+                grid.innerHTML = "";
+                if(snap.empty) { grid.innerHTML = "<p style='color:gray; text-align:center; width:100%; font-size:1.2rem;'>لا توجد باقات متوفرة حالياً في المتجر. يرجى العودة لاحقاً.</p>"; return; }
+                
+                let pkgsArray = [];
+                snap.forEach(d => pkgsArray.push({id: d.id, ...d.data()}));
+                pkgsArray.sort((a,b) => (a.dateAdded || 0) - (b.dateAdded || 0));
+
+                pkgsArray.forEach(p => {
+                    let imageSection = p.image ? 
+                        `<img src="${p.image}" style="width:90px; height:90px; border-radius:50%; border:3px solid ${p.color}; object-fit:cover; box-shadow: 0 0 20px ${p.color}80; background:white;">` : 
+                        `<div style="width:90px; height:90px; background:${p.color}; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; border:3px solid white; box-shadow: 0 0 20px ${p.color}80;"><i class="fas fa-box-open" style="font-size:2rem; color:white;"></i></div>`;
+
+                    let optionsHtml = '<option value="" disabled selected>اختر مدة الاشتراك...</option>';
+                    if(p.options && p.options.length > 0) {
+                        p.options.sort((a,b) => a.durationDays - b.durationDays); 
+                        p.options.forEach(opt => {
+                            optionsHtml += `<option value="${opt.price}" data-duration="${formatDuration(opt.durationDays)}">${formatDuration(opt.durationDays)} - ${opt.price} د.ج</option>`;
+                        });
+                    } else if (p.price && p.durationDays) {
+                        optionsHtml += `<option value="${p.price}" data-duration="${formatDuration(p.durationDays)}">${formatDuration(p.durationDays)} - ${p.price} د.ج</option>`;
+                    }
+
+                    let buttonsHTML = isLogged ? 
+                        `<div class="action-buttons-container">
+                            <button class="btn-add-cart" onclick="addToCartDyn('${p.name}', this)"><i class="fas fa-cart-plus"></i> أضف للسلة</button>
+                            <div class="row-btns">
+                                <button class="btn-buy-direct" onclick="buyNowDyn('${p.name}', 'edahabia', this)"><img src="images.jpg" alt="الذهبية" class="edahabia-mini-logo"> شراء مباشر</button>
+                                <button class="btn-buy-wallet" onclick="buyNowDyn('${p.name}', 'wallet', this)"><i class="fas fa-wallet"></i> رصيد المحفظة</button>
+                            </div>
+                        </div>` : 
+                        `<a href="login.html" class="buy-btn" style="text-align:center; text-decoration:none; display:block; width:100%; padding:10px; background:#00f2fe; color:black; font-weight:bold; border-radius:5px;">سجل دخولك للشراء</a>`;
+
+                    grid.innerHTML += `
+                        <div class="dynamic-card reveal active" style="border-top-color: ${p.color};">
+                            <div>
+                                <div class="dyn-img-container">${imageSection}</div>
+                                <div class="dyn-title" style="color: ${p.color};">${p.name}</div>
+                                <div class="dyn-desc">${p.description}</div>
+                                
+                                <select class="form-select" onchange="togglePayment(this)" style="margin-bottom: 15px;">
+                                    ${optionsHtml}
+                                </select>
+                            </div>
+                            <div class="payment-block" style="display:none;">
+                                <div class="warning-msg" style="margin-bottom:15px; background:rgba(0,0,0,0.4); border-radius:5px; padding:8px;"><i class="fas fa-shield-alt"></i> <strong>تنبيه أمني:</strong> يرجى عدم تغيير كلمة السر.</div>
+                                ${buttonsHTML}
+                            </div>
+                        </div>
+                    `;
+                });
+            });
+        }
+
+        auth.onAuthStateChanged(user => {
+            if(user) {
+                const userRef = doc(db, "users", user.uid);
+                onSnapshot(userRef, async (userDoc) => {
+                    if (userDoc.exists() && userDoc.data().banned === true) { alert("🚫 تم حظر حسابك وإخراجك من النظام!\nالسبب: " + userDoc.data().banReason); await signOut(auth); localStorage.removeItem('akaza_logged_in'); localStorage.removeItem('akaza_current_user'); window.location.href = "login.html"; return; }
+                    currentUserObj = user; 
+                    loadDynamicPackages(true); 
+                    localStorage.setItem('akaza_logged_in', 'true');
+                    const guestMenu = document.getElementById('guest-menu'); const userMenu = document.getElementById('user-menu'); const logoutMenu = document.getElementById('logout-menu');
+                    if(guestMenu) guestMenu.style.display = 'none'; if(userMenu) userMenu.style.display = 'inline-block'; if(logoutMenu) logoutMenu.style.display = 'inline-block'; updateCartUI();
+                    
+                    const qTickets = query(collection(db, "support_tickets"), where("userEmail", "==", user.email), where("status", "==", "تم الرد"));
+                    onSnapshot(qTickets, (snapT) => { 
+                        let ticketsHtml = ""; window.totalTickets = snapT.size; 
+                        snapT.forEach(d => { const t = d.data(); ticketsHtml += `<div style="background:#1e293b; padding:15px; border-radius:10px; margin-bottom:15px; border-right:4px solid #00f2fe;"><h4 style="color:#00f2fe; margin:0 0 10px 0;"><i class="fas fa-headset"></i> رد الإدارة (دعم فني)</h4><div style="font-size:13px; color:#cbd5e1; line-height:1.6;"><b>رسالتك:</b> ${t.message}<br><br><b style="color:white;">الرد:</b> <span style="color:#00f2fe;">${t.adminReply}</span></div></div>`; }); 
+                        const list = document.getElementById('messages-list'); const badge = document.getElementById('inbox-count'); if(!list || !badge) return; 
+                        let readTickets = parseInt(localStorage.getItem('akaza_read_tickets') || "0"); let unreadCount = window.totalTickets - readTickets;
+                        if (unreadCount > 0) { badge.innerText = unreadCount; badge.style.display = 'block'; } else { badge.style.display = 'none'; }
+                        list.innerHTML = window.totalTickets === 0 ? "<p style='color:gray;text-align:center;'>لا توجد رسائل دعم فني.</p>" : ticketsHtml; 
+                    });
+                });
+            } else { 
+                currentUserObj = null; 
+                loadDynamicPackages(false); 
+                const guestMenu = document.getElementById('guest-menu'); const userMenu = document.getElementById('user-menu'); const logoutMenu = document.getElementById('logout-menu');
+                if(guestMenu) guestMenu.style.display = 'inline-block'; if(userMenu) userMenu.style.display = 'none'; if(logoutMenu) logoutMenu.style.display = 'none'; 
+            }
+        });
+    </script>
+</body>
+</html>

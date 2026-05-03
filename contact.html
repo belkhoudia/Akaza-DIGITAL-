@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AKAZA - تواصل معنا</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .client-toast { position: fixed; top: -100px; left: 50%; transform: translateX(-50%); background: linear-gradient(45deg, #00f2fe, #4facfe); color: black; padding: 15px 30px; border-radius: 50px; font-weight: 900; font-size: 16px; box-shadow: 0 10px 30px rgba(0, 242, 254, 0.6); z-index: 100000; transition: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55); display: flex; align-items: center; gap: 10px; }
+        .client-toast.show { top: 40px; }
+        .contact-page-wrapper { max-width: 1100px; margin: 120px auto 50px; padding: 0 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        @media (max-width: 768px) { .contact-page-wrapper { grid-template-columns: 1fr; } }
+        .contact-box { background: #0f172a; padding: 40px; border-radius: 15px; border: 1px solid #1e293b; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .contact-box h2 { color: #00f2fe; margin-top: 0; margin-bottom: 25px; font-size: 1.8rem; display: flex; align-items: center; gap: 10px; }
+        .auth-input { width: 100%; padding: 12px; margin-bottom: 20px; background: #1e293b; border: 1px solid #334155; color: white; border-radius: 8px; font-family: 'Cairo'; box-sizing: border-box; }
+        .auth-input:focus { border-color: #00f2fe; outline: none; }
+        textarea.auth-input { resize: vertical; min-height: 150px; }
+        .social-container { display: flex; flex-direction: column; gap: 20px; margin-top: 20px; }
+        .social-btn { display: flex; align-items: center; justify-content: center; gap: 15px; padding: 15px; border-radius: 10px; color: white; text-decoration: none; font-size: 1.2rem; font-weight: bold; transition: 0.3s; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .btn-whatsapp { background: linear-gradient(45deg, #25D366, #128C7E); }
+        .btn-whatsapp:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(37, 211, 102, 0.4); }
+        .btn-instagram { background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); }
+        .btn-instagram:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(220, 39, 67, 0.4); }
+    </style>
+</head>
+<body>
+    <div id="clientToast" class="client-toast"><i class="fas fa-check-circle fa-lg"></i> <span id="client-toast-msg"></span></div>
+
+    <nav>
+        <div class="nav-logo"><img src="unnamed.png" alt="AKAZA"></div>
+        <ul class="nav-links">
+            <li><a href="index.html">الرئيسية</a></li>
+            <li><a href="packages.html">الباقات</a></li>
+            <li><a href="reviews.html">الآراء</a></li>
+            <li><a href="contact.html" class="active-link">تواصل معنا</a></li>
+            <li id="guest-menu"><a href="login.html"><i class="fas fa-user"></i> تسجيل الدخول</a></li>
+            <li id="user-menu" style="display: none;"><a href="profile.html" style="color:var(--neon-cyan)"><i class="fas fa-user-circle"></i> حسابي</a></li>
+            <li id="logout-menu" style="display: none;"><a href="#" onclick="logoutUser()" style="color: var(--neon-red);"><i class="fas fa-sign-out-alt"></i> خروج</a></li>
+            <li class="theme-toggle-icon" onclick="toggleTheme()"><i class="fas fa-sun" id="theme-icon"></i></li>
+        </ul>
+    </nav>
+
+    <div onclick="toggleClientInbox()" style="position:fixed; bottom:20px; left:20px; background:#00f2fe; width:60px; height:60px; border-radius:50%; display:flex; justify-content:center; align-items:center; cursor:pointer; z-index:9998; box-shadow: 0 0 20px rgba(0,242,254,0.5);">
+        <i class="fas fa-envelope" style="color:black; font-size:25px;"></i>
+        <span id="inbox-count" style="display:none; position:absolute; top:0; right:0; background:red; color:white; border-radius:50%; padding:3px 8px; font-size:12px; font-weight:bold;">0</span>
+    </div>
+
+    <div id="client-inbox" style="position:fixed; left:-400px; top:0; width:350px; height:100%; background:#0f172a; border-right:2px solid #00f2fe; transition:0.4s; z-index:9999; padding:20px; box-sizing: border-box; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+            <h3 style="color:#00f2fe">صندوق رسائل الدعم</h3>
+            <i class="fas fa-times" onclick="toggleClientInbox()" style="cursor:pointer; font-size:20px; color:white;"></i>
+        </div>
+        <div id="messages-list"></div>
+    </div>
+
+    <div class="contact-page-wrapper">
+        <div class="contact-box">
+            <h2><i class="fas fa-envelope-open-text"></i> أرسل استفسارك</h2>
+            <p style="color: #94a3b8; margin-bottom: 20px;">يسعدنا الرد على جميع استفساراتك. سيصلك الرد في صندوق الوارد الخاص بك.</p>
+            <form id="support-form">
+                <input type="text" id="contact-name" class="auth-input" placeholder="الاسم الكامل" required>
+                <input type="email" id="contact-email" class="auth-input" placeholder="البريد الإلكتروني المرتبط بحسابك" required>
+                <textarea id="contact-msg" class="auth-input" placeholder="اكتب مشكلتك هنا بالتفصيل..." required></textarea>
+                <button type="submit" id="submit-support-btn" class="auth-btn" style="width: 100%; border-radius: 8px;">إرسال المشكلة للإدارة</button>
+            </form>
+        </div>
+
+        <div class="contact-box" style="display: flex; flex-direction: column; justify-content: center;">
+            <h2><i class="fas fa-headset"></i> تواصل معنا مباشرة</h2>
+            <p style="color: #94a3b8; line-height: 1.8;">للحصول على دعم فوري، يمكنك مراسلتنا عبر حساباتنا الرسمية:</p>
+            <div class="social-container">
+                <a href="https://wa.me/213552584683" target="_blank" class="social-btn btn-whatsapp">
+                    <i class="fab fa-whatsapp fa-2x"></i> مراسلة عبر الواتساب
+                </a>
+                <a href="https://www.instagram.com/akaza.digital/" target="_blank" class="social-btn btn-instagram">
+                    <i class="fab fa-instagram fa-2x"></i> صفحتنا على إنستغرام
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <footer><p>جميع الحقوق محفوظة &copy; 2026 AKAZA DIGITAL</p></footer>
+
+    <script type="module">
+        import { db, auth } from './firebase-config.js';
+        import { collection, query, where, onSnapshot, doc, addDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        const supportForm = document.getElementById('support-form');
+        supportForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('submit-support-btn');
+            btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الإرسال...';
+            try {
+                await addDoc(collection(db, "support_tickets"), {
+                    userName: document.getElementById('contact-name').value,
+                    userEmail: document.getElementById('contact-email').value,
+                    message: document.getElementById('contact-msg').value,
+                    status: "قيد المراجعة",
+                    date: Date.now()
+                });
+                document.getElementById('client-toast-msg').innerText='تم استلام رسالتك. سيصلك الرد في صندوق الوارد.';
+                document.getElementById('clientToast').classList.add('show');
+                setTimeout(() => document.getElementById('clientToast').classList.remove('show'), 4000);
+                supportForm.reset();
+                btn.disabled = false; btn.innerText = "إرسال المشكلة للإدارة";
+            } catch(error) { alert("حدث خطأ. تأكد من اتصالك."); btn.disabled = false; btn.innerText = "إرسال المشكلة للإدارة"; }
+        });
+
+        window.toggleTheme = function() { document.body.classList.toggle('light-theme'); localStorage.setItem('akaza_theme', document.body.classList.contains('light-theme') ? 'light' : 'dark'); const themeIcon = document.getElementById('theme-icon'); if(themeIcon) themeIcon.className = document.body.classList.contains('light-theme') ? 'fas fa-moon' : 'fas fa-sun'; };
+        const savedTheme = localStorage.getItem('akaza_theme'); if (savedTheme === 'light') { document.body.classList.add('light-theme'); const themeIcon = document.getElementById('theme-icon'); if(themeIcon) themeIcon.className = 'fas fa-moon'; }
+        
+        window.toggleClientInbox = () => { 
+            const p = document.getElementById('client-inbox'); 
+            if(p) p.style.left = p.style.left === '0px' ? '-400px' : '0px'; 
+            const badge = document.getElementById('inbox-count');
+            if(badge) badge.style.display = 'none';
+            if(typeof window.totalTickets !== 'undefined') {
+                localStorage.setItem('akaza_read_tickets', window.totalTickets);
+            }
+        };
+        
+        window.logoutUser = async () => { await signOut(auth); localStorage.removeItem('akaza_logged_in'); localStorage.removeItem('akaza_current_user'); window.location.href = "login.html"; };
+
+        auth.onAuthStateChanged(user => {
+            if(user) {
+                const userRef = doc(db, "users", user.uid);
+                onSnapshot(userRef, async (userDoc) => {
+                    if (userDoc.exists() && userDoc.data().banned === true) { alert("🚫 تم حظر حسابك وإخراجك من النظام!\nالسبب: " + userDoc.data().banReason); await signOut(auth); localStorage.removeItem('akaza_logged_in'); localStorage.removeItem('akaza_current_user'); window.location.href = "login.html"; return; }
+                    localStorage.setItem('akaza_logged_in', 'true'); const guestMenu = document.getElementById('guest-menu'); const userMenu = document.getElementById('user-menu'); const logoutMenu = document.getElementById('logout-menu');
+                    if(guestMenu) guestMenu.style.display = 'none'; if(userMenu) userMenu.style.display = 'inline-block'; if(logoutMenu) logoutMenu.style.display = 'inline-block';
+                    
+                    const qTickets = query(collection(db, "support_tickets"), where("userEmail", "==", user.email), where("status", "==", "تم الرد"));
+                    onSnapshot(qTickets, (snapT) => { 
+                        let ticketsHtml = ""; 
+                        window.totalTickets = snapT.size; 
+                        
+                        snapT.forEach(d => { 
+                            const t = d.data(); 
+                            ticketsHtml += `<div style="background:#1e293b; padding:15px; border-radius:10px; margin-bottom:15px; border-right:4px solid #00f2fe;"><h4 style="color:#00f2fe; margin:0 0 10px 0;"><i class="fas fa-headset"></i> رد الإدارة (دعم فني)</h4><div style="font-size:13px; color:#cbd5e1; line-height:1.6;"><b>رسالتك:</b> ${t.message}<br><br><b style="color:white;">الرد:</b> <span style="color:#00f2fe;">${t.adminReply}</span></div></div>`; 
+                        }); 
+                        
+                        const list = document.getElementById('messages-list'); 
+                        const badge = document.getElementById('inbox-count'); 
+                        if(!list || !badge) return; 
+
+                        let readTickets = parseInt(localStorage.getItem('akaza_read_tickets') || "0");
+                        let unreadCount = window.totalTickets - readTickets;
+
+                        if (unreadCount > 0) {
+                            badge.innerText = unreadCount;
+                            badge.style.display = 'block';
+                        } else {
+                            badge.style.display = 'none';
+                        }
+                        
+                        list.innerHTML = window.totalTickets === 0 ? "<p style='color:gray;text-align:center;'>لا توجد رسائل دعم فني.</p>" : ticketsHtml; 
+                    });
+                });
+            } else { const guestMenu = document.getElementById('guest-menu'); const userMenu = document.getElementById('user-menu'); const logoutMenu = document.getElementById('logout-menu'); if(guestMenu) guestMenu.style.display = 'inline-block'; if(userMenu) userMenu.style.display = 'none'; if(logoutMenu) logoutMenu.style.display = 'none'; }
+        });
+    </script>
+</body>
+</html>

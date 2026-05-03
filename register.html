@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>AKAZA - إنشاء حساب</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="auth-section">
+        <div class="auth-container reveal active">
+            <h2 class="auth-title">مرحباً بك في AKAZA</h2>
+            <div id="alert-box" class="alert-msg" style="display: none; padding: 10px; border-radius: 5px; margin-bottom: 15px;"></div>
+
+            <form class="auth-form" id="registerForm">
+                <input type="text" id="reg-name" class="auth-input" placeholder="الاسم الكامل" required>
+                <input type="email" id="reg-email" class="auth-input" placeholder="البريد الإلكتروني" required>
+                <input type="tel" id="reg-phone" class="auth-input" placeholder="رقم الهاتف" required>
+                <input type="password" id="reg-password" class="auth-input" placeholder="كلمة المرور" required>
+                <input type="password" id="reg-confirm" class="auth-input" placeholder="تأكيد كلمة المرور" required>
+                <button type="submit" class="auth-btn" id="submit-btn">إنشاء الحساب</button>
+            </form>
+            
+            <div class="auth-links">لديك حساب؟ <a href="login.html">سجل دخولك هنا</a></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { auth, db } from './firebase-config.js';
+        import { createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { setDoc, doc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const form = document.getElementById('registerForm');
+        const btn = document.getElementById('submit-btn');
+        const alertBox = document.getElementById('alert-box');
+
+        function showAlert(msg, isError) {
+            alertBox.innerText = msg;
+            alertBox.style.display = 'block';
+            alertBox.style.backgroundColor = isError ? "rgba(255,0,0,0.2)" : "rgba(0,255,0,0.2)";
+            alertBox.style.color = isError ? "#ff4d4d" : "#00ff88";
+            if (isError) { btn.disabled = false; btn.innerText = "إنشاء الحساب"; }
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            btn.disabled = true;
+            btn.innerText = "جاري المعالجة...";
+
+            const name = document.getElementById('reg-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const phone = document.getElementById('reg-phone').value.trim();
+            const pass = document.getElementById('reg-password').value;
+            const confirm = document.getElementById('reg-confirm').value;
+
+            // 1. سياسة كلمة المرور (8 أحرف، كبير، صغير، رقم، ومنع العربية)
+            const passRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d\W]{8,}$/;
+            const arabicRegex = /[\u0600-\u06FF]/;
+
+            if (pass !== confirm) return showAlert("كلمات المرور غير متطابقة!", true);
+            if (arabicRegex.test(pass)) return showAlert("كلمة السر يجب أن تكون بالإنجليزية (حروف وأرقام).", true);
+            if (!passRegex.test(pass)) return showAlert("كلمة السر ضعيفة! يجب أن تضم حرفاً كبيراً وصغيراً ورقماً و8 خانات.", true);
+
+            try {
+                // 2. فحص تكرار الهاتف في Firestore
+                const qPhone = query(collection(db, "users"), where("phone", "==", phone));
+                const snapPhone = await getDocs(qPhone);
+                if (!snapPhone.empty) return showAlert("رقم الهاتف مسجل بالفعل!", true);
+
+                // 3. إنشاء الحساب
+                const userCred = await createUserWithEmailAndPassword(auth, email, pass);
+                
+                // 4. حفظ البيانات
+                await setDoc(doc(db, "users", userCred.user.uid), {
+                    username: name, email, phone, password: pass, createdAt: new Date()
+                });
+
+                showAlert("تم التسجيل بنجاح! جاري تحويلك...", false);
+                setTimeout(() => window.location.href = "login.html", 1500);
+
+            } catch (error) {
+                if (error.code === 'auth/email-already-in-use') showAlert("البريد الإلكتروني مسجل مسبقاً!", true);
+                else showAlert("خطأ: " + error.message, true);
+            }
+        });
+    </script>
+</body>
+</html>

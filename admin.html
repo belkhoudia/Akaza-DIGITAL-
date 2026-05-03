@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>AKAZA - لوحة التحكم</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Cairo', sans-serif; background: #020617; color: white; padding: 20px; margin: 0; }
+        
+        #admin-login-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #020617; display: flex; justify-content: center; align-items: center; z-index: 1000000; }
+        .admin-login-box { background: #0f172a; padding: 40px; border-radius: 15px; border: 2px solid #00f2fe; text-align: center; width: 350px; box-shadow: 0 10px 30px rgba(0, 242, 254, 0.2); }
+        .admin-input { width: 100%; padding: 12px; margin: 20px 0; background: #1e293b; color: white; border: 1px solid #334155; border-radius: 8px; box-sizing: border-box; text-align: center; font-family: monospace; letter-spacing: 2px; }
+        .admin-btn { width: 100%; padding: 12px; background: #00f2fe; color: black; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .admin-btn:hover { background: white; }
+        
+        #admin-dashboard { display: none; }
+        .tab-nav { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #00f2fe; padding-bottom: 10px; overflow-x: auto;}
+        .tab-btn { background: #0f172a; color: white; border: 1px solid #334155; padding: 12px 20px; cursor: pointer; border-radius: 8px; font-weight: bold; font-size: 15px; white-space: nowrap; position: relative;}
+        .tab-btn i { margin-left: 8px; color: #00f2fe; }
+        .tab-btn.active { background: #00f2fe; color: black; }
+        .tab-btn.active i { color: black; }
+        .badge { position: absolute; top: -8px; right: -8px; background: #ef4444; color: white; font-size: 11px; font-weight: bold; padding: 3px 7px; border-radius: 50%; border: 2px solid #020617; display: none; }
+
+        table { width: 100%; border-collapse: collapse; background: #0f172a; margin-top: 20px; border-radius: 10px; overflow: hidden; }
+        th, td { padding: 15px; text-align: right; border-bottom: 1px solid #1e293b; }
+        th { background: rgba(0, 242, 254, 0.1); color: #00f2fe; }
+        .confirm-btn { background: #10b981; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; margin-left: 5px; margin-bottom: 5px; display: inline-block;}
+        .reject-btn { background: #ef4444; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; margin-bottom: 5px; display: inline-block;}
+        .edit-btn { background: #f59e0b; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; margin-bottom: 5px; display: inline-block;}
+        
+        .modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); justify-content:center; align-items:center; z-index:9999; }
+        .modal-content { background:#0f172a; padding:30px; border-radius:15px; border:2px solid #00f2fe; width:400px; max-height: 90vh; overflow-y: auto;}
+        .modal-content input, .modal-content textarea { width:100%; padding:10px; margin:10px 0; background:#1e293b; color:white; border:1px solid #334155; border-radius:5px; box-sizing: border-box; font-family: 'Cairo'; }
+        
+        .toast-notification { position: fixed; top: -100px; left: 50%; transform: translateX(-50%); color: white; padding: 15px 30px; border-radius: 50px; font-weight: bold; font-size: 16px; z-index: 100000; transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55); display: flex; align-items: center; gap: 10px; }
+        .toast-notification.show { top: 40px; }
+
+        .add-pkg-box { background: #1e293b; padding: 20px; border-radius: 10px; margin-bottom: 20px; border: 1px solid #334155;}
+        .pkg-input { width: 100%; padding: 10px; background: #0f172a; color: white; border: 1px solid #334155; border-radius: 5px; font-family: 'Cairo'; box-sizing: border-box;}
+        
+        .option-row { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; }
+        .option-row input { margin: 0; }
+    </style>
+</head>
+<body>
+
+    <div id="admin-login-screen">
+        <div class="admin-login-box">
+            <h2 style="color: #00f2fe; margin-top: 0;"><i class="fas fa-user-shield"></i> بوابة المدير</h2>
+            <p style="color: gray; font-size: 14px;">أدخل مفتاح المرور للوصول للوحة التحكم</p>
+            <input type="password" id="admin-pass-input" class="admin-input" placeholder="•••••••••">
+            <button onclick="checkAdminPassword()" class="admin-btn">تحقق ودخول</button>
+            <p id="admin-error" style="color: #ef4444; font-size: 13px; display: none; margin-top: 15px;">كلمة المرور غير صحيحة!</p>
+        </div>
+    </div>
+
+    <div id="admin-dashboard">
+        <div id="toast" class="toast-notification"><i class="fas fa-bell fa-lg"></i> <span id="toast-msg"></span></div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <div class="tab-nav" style="margin-bottom: 0; border: none; padding: 0;">
+                <button class="tab-btn active" id="btn-u" onclick="showTab('users')"><i class="fas fa-users-cog"></i> المستخدمين</button>
+                <button class="tab-btn" id="btn-p" onclick="showTab('packages')"><i class="fas fa-box-open"></i> باقات المتجر</button>
+                <button class="tab-btn" id="btn-o" onclick="showTab('orders')"><i class="fas fa-shopping-basket"></i> الطلبات <span class="badge" id="badge-orders">0</span></button>
+                <button class="tab-btn" id="btn-r" onclick="showTab('recharges')"><i class="fas fa-wallet"></i> الشحن <span class="badge" id="badge-recharges">0</span></button>
+                <button class="tab-btn" id="btn-t" onclick="showTab('tickets')"><i class="fas fa-headset"></i> الدعم الفني <span class="badge" id="badge-tickets">0</span></button>
+            </div>
+            <button onclick="logoutAdmin()" style="background: none; border: 1px solid #ef4444; color: #ef4444; padding: 8px 15px; border-radius: 8px; cursor: pointer; font-weight: bold;"><i class="fas fa-sign-out-alt"></i> إغلاق اللوحة</button>
+        </div>
+
+        <div id="section-users" class="tab-content">
+            <table><thead><tr><th>الاسم</th><th>الهاتف</th><th>الإيميل</th><th>الرصيد</th><th>كلمة السر</th><th>حظر</th></tr></thead><tbody id="users-list"></tbody></table>
+        </div>
+
+        <div id="section-packages" class="tab-content" style="display:none;">
+            <div class="add-pkg-box" id="pkg-form-container">
+                <h3 id="pkg-form-title" style="color: #00f2fe; margin-top: 0;"><i class="fas fa-plus-circle"></i> إضافة باقة احترافية للمتجر</h3>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                    <div><label style="font-size:12px; color:gray;">اسم المنتوج</label><input type="text" id="pkg-name" class="pkg-input" placeholder="مثال: NETFLIX"></div>
+                    <div><label style="font-size:12px; color:gray;">لون النص والإطار</label><input type="color" id="pkg-color" class="pkg-input" style="height: 44px; padding: 2px; cursor:pointer;" value="#e50914"></div>
+                    <div style="grid-column: span 2;"><label style="font-size:12px; color:gray;">صورة المنتج (إختياري)</label><input type="file" id="pkg-image" accept="image/*" class="pkg-input" style="padding: 8px;"></div>
+                    <div style="grid-column: span 2;"><label style="font-size:12px; color:gray;">وصف المنتج المميّز</label><input type="text" id="pkg-desc" class="pkg-input" placeholder="مثال: حساب 4K بأعلى جودة مع ضمان كامل"></div>
+                </div>
+
+                <div style="background: #0f172a; padding: 15px; border-radius: 10px; border: 1px solid #334155;">
+                    <h4 style="margin-top:0; color:#10b981; font-size:14px;"><i class="fas fa-tags"></i> خيارات الاشتراك (المدة والسعر)</h4>
+                    <div id="options-wrapper">
+                        </div>
+                    <button onclick="addOptionRow()" style="background: #334155; border: none; color: white; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-family: 'Cairo';"><i class="fas fa-plus"></i> إضافة مدة وسعر جديد</button>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                    <button onclick="savePackage()" id="btn-save-pkg" style="flex: 1; padding: 12px; background: #10b981; border: none; color: white; font-weight: bold; border-radius: 5px; cursor: pointer;">حفظ ونشر الباقة <i class="fas fa-upload"></i></button>
+                    <button onclick="cancelEdit()" id="btn-cancel-edit" style="display:none; padding: 12px; background: #ef4444; border: none; color: white; font-weight: bold; border-radius: 5px; cursor: pointer;">إلغاء التعديل</button>
+                </div>
+            </div>
+            <table><thead><tr><th>صورة</th><th>المنتوج / الوصف</th><th>خيارات المدة والأسعار</th><th>إجراء</th></tr></thead><tbody id="packages-list-admin"></tbody></table>
+        </div>
+
+        <div id="section-orders" class="tab-content" style="display:none;">
+            <table><thead><tr><th>ID الطلب</th><th>الزبون</th><th>الخدمة / الدفع</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="orders-list"></tbody></table>
+        </div>
+
+        <div id="section-recharges" class="tab-content" style="display:none;">
+            <table><thead><tr><th>الإيميل / الزبون</th><th>مبلغ الشحن المطلوب</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="recharges-list"></tbody></table>
+        </div>
+
+        <div id="section-tickets" class="tab-content" style="display:none;">
+            <table><thead><tr><th>اسم المستخدم</th><th>البريد الإلكتروني</th><th>تفاصيل المشكلة</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="tickets-list"></tbody></table>
+        </div>
+
+        <div id="responseModal" class="modal"><div class="modal-content"><h3 id="modalTitle" style="color:#00f2fe">إرسال الحساب</h3><div id="dynamicFields"></div><button onclick="submitResponse()" style="width:100%; padding:12px; background:#10b981; border:none; color:white; font-weight:bold; cursor:pointer; border-radius:5px; margin-top:10px;">إرسال للعميل</button><button onclick="closeModal()" style="width:100%; margin-top:10px; background:none; color:gray; border:none; cursor:pointer;">إلغاء</button></div></div>
+        <div id="rejectModal" class="modal"><div class="modal-content" style="border-color: #ef4444;"><h3 style="color:#ef4444">رفض الطلب</h3><input type="text" id="reject-reason" placeholder="سبب الرفض"><button onclick="submitRejection()" style="width:100%; padding:12px; background:#ef4444; border:none; color:white; font-weight:bold; cursor:pointer; border-radius:5px; margin-top:10px;">إرسال الرفض</button><button onclick="closeRejectModal()" style="width:100%; margin-top:10px; background:none; color:gray; border:none; cursor:pointer;">إلغاء</button></div></div>
+        <div id="banModal" class="modal"><div class="modal-content" style="border-color: #ef4444;"><h3 style="color:#ef4444">حظر مستخدم</h3><input type="text" id="ban-reason" placeholder="سبب الحظر"><button onclick="submitBan()" style="width:100%; padding:12px; background:#ef4444; border:none; color:white; font-weight:bold; cursor:pointer; border-radius:5px; margin-top:10px;">تأكيد الحظر</button><button onclick="closeBanModal()" style="width:100%; margin-top:10px; background:none; color:gray; border:none; cursor:pointer;">إلغاء</button></div></div>
+        <div id="ticketModal" class="modal"><div class="modal-content" style="border-color: #00f2fe;"><h3 style="color:#00f2fe"><i class="fas fa-reply"></i> الرد على المشكلة</h3><textarea id="ticket-reply" placeholder="اكتب ردك هنا لحل المشكلة..." style="height: 100px; resize: none;"></textarea><button onclick="submitTicketReply()" style="width:100%; padding:12px; background:#00f2fe; border:none; color:black; font-weight:bold; cursor:pointer; border-radius:5px; margin-top:10px;">إرسال الرد للمستخدم</button><button onclick="closeTicketModal()" style="width:100%; margin-top:10px; background:none; color:gray; border:none; cursor:pointer;">إلغاء</button></div></div>
+    </div>
+
+    <script type="module">
+        import { db } from './firebase-config.js';
+        import { collection, updateDoc, doc, getDoc, onSnapshot, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const ADMIN_PASS = "moh@#$%0809@#";
+
+        window.onload = () => { 
+            if(sessionStorage.getItem('admin_logged_in') === 'true') { 
+                document.getElementById('admin-login-screen').style.display = 'none'; 
+                document.getElementById('admin-dashboard').style.display = 'block'; 
+                addOptionRow(); // إضافة صف فارغ مبدئياً
+                loadAdminData(); 
+            } 
+        };
+        
+        window.checkAdminPassword = () => { 
+            const input = document.getElementById('admin-pass-input').value; 
+            if(input === ADMIN_PASS) { 
+                sessionStorage.setItem('admin_logged_in', 'true'); 
+                document.getElementById('admin-login-screen').style.display = 'none'; 
+                document.getElementById('admin-dashboard').style.display = 'block'; 
+                addOptionRow();
+                loadAdminData(); 
+            } else { 
+                document.getElementById('admin-error').style.display = 'block'; 
+                document.getElementById('admin-pass-input').value = ""; 
+            } 
+        };
+        
+        window.logoutAdmin = () => { sessionStorage.removeItem('admin_logged_in'); location.reload(); };
+
+        let activeOrderID = ""; let activeUserId = ""; let activeTicketID = "";
+        
+        // نظام تحويل الصورة
+        let uploadedImageBase64 = "";
+        document.getElementById('pkg-image').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            const reader = new FileReader();
+            reader.onloadend = function() { uploadedImageBase64 = reader.result; };
+            if(file) reader.readAsDataURL(file);
+        });
+
+        // دالة تحويل الأيام لتنسيق عربي
+        function formatDuration(days) {
+            days = parseInt(days);
+            if(days === 1) return "يوم واحد";
+            if(days === 2) return "يومين";
+            if(days > 2 && days <= 10) return days + " أيام";
+            if(days === 30) return "شهر واحد";
+            if(days === 60) return "شهرين";
+            if(days > 30 && days % 30 === 0) return (days / 30) + " أشهر";
+            if(days > 360 && days % 365 === 0) return (days / 365) + " سنة";
+            return days + " يوم";
+        }
+
+        window.showToast = (msg, color) => { const toast = document.getElementById('toast'); document.getElementById('toast-msg').innerText = msg; toast.style.background = color === 'green' ? 'linear-gradient(45deg, #10b981, #059669)' : 'linear-gradient(45deg, #ef4444, #b91c1c)'; toast.classList.add('show'); setTimeout(() => { toast.classList.remove('show'); }, 3000); };
+        window.showTab = (tab) => { document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none'); document.getElementById('section-' + tab).style.display = 'block'; document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active')); document.getElementById('btn-' + tab.charAt(0)).classList.add('active'); };
+
+        let packagesData = {}; // لتخزين بيانات الباقات لسهولة التعديل
+
+        function loadAdminData() {
+            onSnapshot(collection(db, "users"), (uSnap) => {
+                const uList = document.getElementById('users-list'); uList.innerHTML = ""; let usersArr = []; uSnap.forEach(d => usersArr.push({ id: d.id, ...d.data() })); usersArr.sort((a, b) => (b.createdAt?.toDate().getTime() || 0) - (a.createdAt?.toDate().getTime() || 0));
+                usersArr.forEach(u => { let actionBtn = u.banned ? `<span style="color:#ef4444; font-weight:bold; font-size:13px;"><i class="fas fa-ban"></i> محظور</span><br><button onclick="unbanUser('${u.id}')" style="background:none; border:none; color:#00f2fe; text-decoration:underline; cursor:pointer; font-size:12px; margin-top:5px; padding:0;">فك الحظر</button>` : `<button class="reject-btn" onclick="openBanModal('${u.id}')"><i class="fas fa-ban"></i> حظر</button>`; uList.innerHTML += `<tr><td>${u.username}</td><td>${u.phone}</td><td>${u.email}</td><td style="color:#10b981; font-weight:bold;">${u.balance || 0} دج</td><td style="color:#fb923c">${u.password}</td><td>${actionBtn}</td></tr>`; });
+            });
+
+            // مراقبة الباقات
+            onSnapshot(collection(db, "packages"), (pSnap) => {
+                const pList = document.getElementById('packages-list-admin'); pList.innerHTML = "";
+                packagesData = {};
+                if(pSnap.empty) { pList.innerHTML = "<tr><td colspan='4' style='text-align:center; color:gray;'>لا توجد باقات في المتجر حالياً</td></tr>"; return; }
+                
+                pSnap.forEach(d => {
+                    const p = d.data();
+                    packagesData[d.id] = p; // حفظها للـ Edit
+                    
+                    let imgHtml = p.image ? `<img src="${p.image}" style="width:40px; height:40px; border-radius:5px; object-fit:cover; border:1px solid ${p.color};">` : `<div style="width:40px; height:40px; background:${p.color}; border-radius:5px; display:inline-block;"></div>`;
+                    
+                    let optionsText = "";
+                    if(p.options && p.options.length > 0) {
+                        p.options.forEach(opt => {
+                            optionsText += `<span style="display:inline-block; background:#1e293b; padding:3px 8px; border-radius:5px; margin:2px; font-size:11px;">${formatDuration(opt.durationDays)} - ${opt.price} دج</span>`;
+                        });
+                    }
+
+                    pList.innerHTML += `<tr>
+                        <td>${imgHtml}</td>
+                        <td><b style="color:${p.color};">${p.name}</b><br><span style="font-size:11px; color:gray;">${p.description}</span></td>
+                        <td>${optionsText}</td>
+                        <td>
+                            <button class="edit-btn" onclick="editPackage('${d.id}')"><i class="fas fa-edit"></i> تعديل</button>
+                            <button class="reject-btn" onclick="deletePackage('${d.id}')"><i class="fas fa-trash"></i> حذف</button>
+                        </td>
+                    </tr>`;
+                });
+            });
+
+            onSnapshot(collection(db, "orders"), (oSnap) => {
+                const oList = document.getElementById('orders-list'); oList.innerHTML = ""; let ordersArr = []; let pendingOrders = 0;
+                oSnap.forEach(d => { const data = d.data(); if(data.status === "قيد الانتظار") pendingOrders++; ordersArr.push({ id: d.id, ...data }); });
+                const badgeO = document.getElementById('badge-orders'); badgeO.innerText = pendingOrders; badgeO.style.display = pendingOrders > 0 ? 'inline-block' : 'none';
+                ordersArr.sort((a, b) => (b.orderDate || 0) - (a.orderDate || 0));
+                let i = 0; ordersArr.forEach((o) => { const serialID = String(ordersArr.length - i).padStart(8, '0'); i++; let actionBtns = ''; if (o.status === 'مكتمل') actionBtns = `<span style="color:#10b981; font-weight:bold;">مكتمل</span>`; else if (o.status === 'مرفوض') actionBtns = `<span style="color:#ef4444; font-weight:bold;">مرفوض</span>`; else actionBtns = `<button class="confirm-btn" onclick="openModal('${o.id}', '${o.serviceName}')">تأكيد</button> <button class="reject-btn" onclick="openRejectModal('${o.id}')">رفض</button>`; let paymentMethod = o.paymentType === 'wallet' ? '<span style="color:#10b981;font-size:12px;"><i class="fas fa-wallet"></i> محفظة</span>' : '<span style="color:#d4af37;font-size:12px;"><i class="fas fa-credit-card"></i> ذهبية</span>'; oList.innerHTML += `<tr><td style="font-family:monospace; color:#00f2fe;">#${serialID}</td><td>${o.userName}</td><td>${o.serviceName}<br>${paymentMethod}</td><td style="font-weight:bold;">${o.status}</td><td>${actionBtns}</td></tr>`; });
+            });
+
+            onSnapshot(collection(db, "recharges"), (rSnap) => {
+                const rList = document.getElementById('recharges-list'); rList.innerHTML = ""; let rechargesArr = []; let pendingRecharges = 0;
+                rSnap.forEach(d => { const data = d.data(); if(data.status === "قيد الانتظار") pendingRecharges++; rechargesArr.push({ id: d.id, ...data }); });
+                const badgeR = document.getElementById('badge-recharges'); badgeR.innerText = pendingRecharges; badgeR.style.display = pendingRecharges > 0 ? 'inline-block' : 'none';
+                rechargesArr.sort((a, b) => (b.date || 0) - (a.date || 0));
+                rechargesArr.forEach((r) => { let rBtns = ''; if (r.status === 'مكتمل') rBtns = `<span style="color:#10b981; font-weight:bold;">تم الشحن</span>`; else rBtns = `<button class="confirm-btn" onclick="confirmRecharge('${r.id}', '${r.userId}', ${r.amount})"><i class="fas fa-plus-circle"></i> شحن الحساب</button>`; rList.innerHTML += `<tr><td>${r.userEmail}</td><td style="color:#d4af37; font-weight:bold;">${r.amount} د.ج</td><td>${r.status}</td><td>${rBtns}</td></tr>`; });
+            });
+
+            onSnapshot(collection(db, "support_tickets"), (tSnap) => {
+                const tList = document.getElementById('tickets-list'); tList.innerHTML = ""; let ticketsArr = []; let pendingTickets = 0;
+                tSnap.forEach(d => { const data = d.data(); if(data.status === "قيد المراجعة") pendingTickets++; ticketsArr.push({ id: d.id, ...data }); });
+                const badgeT = document.getElementById('badge-tickets'); badgeT.innerText = pendingTickets; badgeT.style.display = pendingTickets > 0 ? 'inline-block' : 'none';
+                ticketsArr.sort((a, b) => (b.date || 0) - (a.date || 0));
+                ticketsArr.forEach((t) => { let tBtns = t.status === 'تم الرد' ? `<span style="color:#10b981; font-weight:bold;"><i class="fas fa-check-double"></i> تم الرد</span>` : `<button class="confirm-btn" style="background:#00f2fe; color:black;" onclick="openTicketModal('${t.id}')"><i class="fas fa-reply"></i> الرد</button>`; tList.innerHTML += `<tr><td>${t.userName}</td><td>${t.userEmail}</td><td style="max-width:300px; font-size:13px; color:#94a3b8; white-space:pre-wrap;">${t.message}</td><td style="font-weight:bold;">${t.status}</td><td>${tBtns}</td></tr>`; });
+            });
+        }
+
+        // ================= دوال إضافة وتعديل الباقات (الجديد) =================
+        let editingPackageId = null;
+
+        window.addOptionRow = (days = '', price = '') => {
+            const wrapper = document.getElementById('options-wrapper');
+            const row = document.createElement('div');
+            row.className = 'option-row';
+            row.innerHTML = `
+                <input type="number" class="pkg-input opt-days" placeholder="المدة (أيام) مثال: 30" value="${days}">
+                <input type="number" class="pkg-input opt-price" placeholder="السعر (د.ج) مثال: 800" value="${price}">
+                <button onclick="this.parentElement.remove()" style="background:#ef4444; border:none; color:white; border-radius:5px; padding:0 15px; cursor:pointer; height:44px;"><i class="fas fa-trash"></i></button>
+            `;
+            wrapper.appendChild(row);
+        };
+
+        window.savePackage = async () => {
+            const name = document.getElementById('pkg-name').value.trim();
+            const color = document.getElementById('pkg-color').value;
+            const desc = document.getElementById('pkg-desc').value.trim();
+
+            const optRows = document.querySelectorAll('.option-row');
+            let options = [];
+            optRows.forEach(row => {
+                const d = parseInt(row.querySelector('.opt-days').value);
+                const p = parseInt(row.querySelector('.opt-price').value);
+                if(d && p) options.push({ durationDays: d, price: p });
+            });
+
+            if(!name || !desc || options.length === 0) return alert("يرجى إدخال اسم المنتوج، الوصف، وخيار مدة وسعر واحد على الأقل!");
+
+            const btn = document.getElementById('btn-save-pkg');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...'; btn.disabled = true;
+
+            try {
+                let packageData = {
+                    name: name.toUpperCase(), color: color, description: desc, options: options, dateAdded: Date.now()
+                };
+                
+                // إضافة الصورة فقط إذا تم اختيار صورة جديدة (للحفاظ على القديمة في التعديل)
+                if (uploadedImageBase64) packageData.image = uploadedImageBase64;
+
+                if (editingPackageId) {
+                    await updateDoc(doc(db, "packages", editingPackageId), packageData);
+                    showToast("تم تحديث الباقة بنجاح! ✏️", "green");
+                } else {
+                    await addDoc(collection(db, "packages"), packageData);
+                    showToast("تم نشر الباقة في المتجر بنجاح! 🛍️", "green");
+                }
+                
+                cancelEdit(); // لتفريغ الحقول
+            } catch(e) { alert("حدث خطأ أثناء الحفظ."); btn.innerHTML = originalText; btn.disabled = false; }
+        };
+
+        window.editPackage = (id) => {
+            const p = packagesData[id];
+            if(!p) return;
+            
+            editingPackageId = id;
+            document.getElementById('pkg-name').value = p.name;
+            document.getElementById('pkg-color').value = p.color;
+            document.getElementById('pkg-desc').value = p.description;
+            
+            // تفريغ الخيارات القديمة في الـ Form ووضع الجديدة
+            document.getElementById('options-wrapper').innerHTML = '';
+            if(p.options) {
+                p.options.forEach(opt => addOptionRow(opt.durationDays, opt.price));
+            } else {
+                addOptionRow(); // في حال كانت باقة قديمة بدون خيارات
+            }
+
+            document.getElementById('pkg-form-title').innerHTML = `<i class="fas fa-edit"></i> تعديل الباقة: ${p.name}`;
+            document.getElementById('btn-save-pkg').innerHTML = 'تحديث بيانات الباقة <i class="fas fa-sync"></i>';
+            document.getElementById('btn-save-pkg').style.background = '#f59e0b';
+            document.getElementById('btn-cancel-edit').style.display = 'block';
+            window.scrollTo(0, 0); // رفع الشاشة للأعلى
+        };
+
+        window.cancelEdit = () => {
+            editingPackageId = null;
+            document.getElementById('pkg-name').value = "";
+            document.getElementById('pkg-color').value = "#e50914";
+            document.getElementById('pkg-desc').value = "";
+            document.getElementById('pkg-image').value = "";
+            uploadedImageBase64 = "";
+            document.getElementById('options-wrapper').innerHTML = '';
+            addOptionRow(); // صف فارغ
+            
+            document.getElementById('pkg-form-title').innerHTML = `<i class="fas fa-plus-circle"></i> إضافة باقة احترافية للمتجر`;
+            document.getElementById('btn-save-pkg').innerHTML = 'نشر الباقة في المتجر <i class="fas fa-upload"></i>';
+            document.getElementById('btn-save-pkg').style.background = '#10b981';
+            document.getElementById('btn-save-pkg').disabled = false;
+            document.getElementById('btn-cancel-edit').style.display = 'none';
+        };
+
+        window.deletePackage = async (id) => {
+            if(confirm("هل أنت متأكد من حذف هذه الباقة من المتجر؟")) {
+                try { await deleteDoc(doc(db, "packages", id)); showToast("تم حذف الباقة", "red"); } catch(e) { alert("حدث خطأ"); }
+            }
+        };
+
+        // ================= باقي الدوال =================
+        window.openTicketModal = (id) => { activeTicketID = id; document.getElementById('ticket-reply').value = ""; document.getElementById('ticketModal').style.display = 'flex'; }
+        window.closeTicketModal = () => document.getElementById('ticketModal').style.display = 'none';
+        window.submitTicketReply = async () => { const reply = document.getElementById('ticket-reply').value.trim(); if(!reply) return alert("يرجى كتابة الرد!"); try { await updateDoc(doc(db, "support_tickets", activeTicketID), { status: "تم الرد", adminReply: reply }); closeTicketModal(); showToast("تم إرسال الرد للمستخدم 📨", "green"); } catch(e) { alert("حدث خطأ."); } }
+        window.openBanModal = (id) => { activeUserId = id; document.getElementById('ban-reason').value=""; document.getElementById('banModal').style.display = 'flex'; }
+        window.closeBanModal = () => document.getElementById('banModal').style.display = 'none';
+        window.submitBan = async () => { const reason = document.getElementById('ban-reason').value; if(!reason) return alert("اكتب السبب"); try { await updateDoc(doc(db, "users", activeUserId), { banned: true, banReason: reason }); closeBanModal(); showToast("تم الحظر", "red"); } catch(e){} }
+        window.unbanUser = async (id) => { if(confirm("فك الحظر؟")) { try { await updateDoc(doc(db, "users", id), { banned: false }); showToast("مفكوك", "green"); } catch(e){} } }
+        window.openModal = (id, service) => { activeOrderID = id; let fields = `<input id="res-email" placeholder="Email"><input id="res-pass" placeholder="Pass"><input id="res-profile" placeholder="Profile">`; if(service.toLowerCase().includes('netflix')) fields += `<input id="res-pin" placeholder="PIN">`; document.getElementById('dynamicFields').innerHTML = fields; document.getElementById('responseModal').style.display = 'flex'; }
+        window.closeModal = () => document.getElementById('responseModal').style.display = 'none';
+        window.submitResponse = async () => { const acc = { email: document.getElementById('res-email').value, pass: document.getElementById('res-pass').value, profile: document.getElementById('res-profile').value, pin: document.getElementById('res-pin')?document.getElementById('res-pin').value:"" }; try { await updateDoc(doc(db, "orders", activeOrderID), { status: "مكتمل", accountData: acc }); closeModal(); showToast("تم الإرسال", "green"); } catch(e){} }
+        window.openRejectModal = (id) => { activeOrderID = id; document.getElementById('reject-reason').value=""; document.getElementById('rejectModal').style.display = 'flex'; }
+        window.closeRejectModal = () => document.getElementById('rejectModal').style.display = 'none';
+        window.submitRejection = async () => { const reason = document.getElementById('reject-reason').value; if(!reason) return; try { await updateDoc(doc(db, "orders", activeOrderID), { status: "مرفوض", rejectReason: reason }); closeRejectModal(); showToast("تم الرفض", "red"); } catch(e){} }
+    </script>
+</body>
+</html>
